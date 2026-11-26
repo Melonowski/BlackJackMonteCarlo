@@ -2,7 +2,7 @@
 import numpy as np
 
 def stop():
-    pass
+    return True
     #m.gettingWinner()
 
 def hit(playerCards,newDeck):
@@ -11,11 +11,17 @@ def hit(playerCards,newDeck):
     return np.delete(newDeck, index, axis=0)
 
 
-def doubleDown():
-    pass
+def doubleDown(playerCards,newDeck,betAmount):
+    return hit(playerCards,newDeck),betAmount*2
+
 
 def insurance():
-    pass
+    return True
 
-def split():
-    pass
+def split(playerCards,newDeck):
+    newPlayerCardsOne = [playerCards[0][1]]
+    newPlayerCardsTwo = [playerCards[1][1]]
+    newDeck = hit(newPlayerCardsOne,newDeck)
+    newDeck = hit(newPlayerCardsTwo,newDeck)
+    hands = [newPlayerCardsOne,newPlayerCardsTwo]
+    return hands,newDeck

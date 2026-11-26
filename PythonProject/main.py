@@ -10,9 +10,10 @@ values = [2,3,4,5,6,7,8,9,10,"J","Q","K","A"]
 
 games = 100000
 num_decks = 6
-betAmount = 100
+firstBetAmount = 100
+betAmount = float(firstBetAmount)
 startingChips = 100000
-chips = startingChips
+chips = float(startingChips)
 
 deck = np.array([
     (color,value)
@@ -25,17 +26,21 @@ newDeck = deck.copy()
 
 playerCards = []
 dealerCards = []
-
+hands = []
+everyHandPlayed = []
 EV = 0
+isInsured = False
 
-fura = 0
+insuranceTaken = 0
+insuranceProfit = 0
+PlayerBust = 0
 blackjacks = 0
 wins = 0
 draws = 0
 loses = 0
 currentChips = []
 outputsY = []
-outputsX = ["BlackJacks","Wins","Draws","Loses","Fura","Loses + Fura","Wins + BlackJacks"]
+outputsX = ["BlackJacks","Wins","Draws","Loses","PlayerBusts","Loses + PlayerBusts","Wins + BlackJacks","Insurance Taken","Insurance Profit"]
 
 def firstCards():
     global newDeck
@@ -55,15 +60,53 @@ def firstCards():
     dealerCards.append(newDeck[index])
     newDeck = np.delete(newDeck, index, axis=0)
 
-    if strategy(1):
-        gettingWinner()
+    for i in hands:
+        if strategy(5,i):
+            everyHandPlayed.append(True)
 
-def strategy(choice):
-    global newDeck
-    if choice == 1:
-        while not strat.stopAtSeventeen(handValue(playerCards)):
-            newDeck = pm.hit(playerCards,newDeck)
-        return True
+        if len(everyHandPlayed) == len(hands):
+            for playerCardss in hands:
+                gettingWinner(playerCardss)
+
+def strategy(choice,playerCards):
+    global newDeck,betAmount,isInsured,hands
+
+    match choice:
+        case 1:
+            #StopAtSeventeen
+            while not strat.stopAtSeventeen(handValue(playerCards)):
+                newDeck = pm.hit(playerCards,newDeck)
+            return pm.stop()
+        case 2:
+            #BasicStrategy
+            pass
+        case 3:
+            #Martingale
+            pass
+        case 4:
+            #CardCounting
+            pass
+        case 5:
+            #RandomStrategy
+            while handValue(playerCards) < 21:
+                temp = strat.randomStrategy(playerCards,dealerCards,newDeck,betAmount,isInsured)
+                match temp[0]:
+                    case 0:
+                        break
+                    case 1:
+                        newDeck = temp[2]
+                    case 2:
+                        newDeck = temp[2][0]
+                        betAmount = temp[2][1]
+                        break
+                    case 3:
+                        hands = temp[2][0]
+                        newDeck = temp[2][1]
+                if temp[1]:
+                    isInsured = True
+
+            return pm.stop()
+
 
 
 
@@ -87,10 +130,16 @@ def handValue(cards):
     return hv
 
 
-def gettingWinner():
+def gettingWinner(playerCards):
     global chips
     global newDeck
-    global wins,draws,loses,blackjacks,fura
+    global wins,draws,loses,blackjacks,PlayerBust,insuranceProfit,insuranceTaken
+    if isInsured:
+        insuranceTaken += 1
+        if handValue(dealerCards) == 21:
+            chips += betAmount
+            insuranceProfit += 1
+
     if handValue(playerCards) == 21 and len(playerCards) == 2:
         if handValue(dealerCards) == 21:
             draws += 1
@@ -101,7 +150,7 @@ def gettingWinner():
 
     if handValue(playerCards) > 21:
         chips -= betAmount
-        fura += 1
+        PlayerBust += 1
         return
 
     while handValue(dealerCards) < 17 :
@@ -122,10 +171,19 @@ def playGame():
     global playerCards
     global dealerCards
     global newDeck
+    global hands
+    global betAmount
+    global isInsured
+    global everyHandPlayed
 
+    #betAmount = firstBetAmount
     currentChips.append(chips)
     playerCards = []
     dealerCards = []
+    hands = [playerCards]
+    everyHandPlayed = []
+    isInsured = False
+    betAmount = firstBetAmount
 
     if len(newDeck) < 0.2 * len(deck):
         newDeck = deck.copy()
@@ -137,28 +195,33 @@ def playGame():
 
 
 if __name__ == "__main__":
+    gamesCounter = 0
     x0 = 0
     for i in range(games):
         playGame()
+        gamesCounter+= 1
         if chips <= 0 and x0 == 0:
             x0 = i
+        if chips < -5000000 or chips > 5000000:
+            break
 
     EV = (chips-startingChips)/(games * betAmount)
+    if True:
+        #placeholder
 
-
-    plt.figure(1)
-    plt.plot(range(games),currentChips,label = f"House Edge is {-EV * 100:.2f}%")
-    plt.xlabel("Number of Games")
-    plt.ylabel("Current Chips")
-    plt.title("Stop At 17 Strategy")
-    plt.axhline(y = 0, linestyle = "--",color = "red",label = "0 chips mark")
-    if x0 > 0:
-        plt.axvline(x = x0, linestyle = "--",color = "blue",label = f"Bankruptcy Point reached after {x0} games")
-    plt.legend()
+        plt.figure(1)
+        plt.plot(range(gamesCounter),currentChips,label = f"House Edge is {-EV * 100:.2f}%")
+        plt.xlabel("Number of Games")
+        plt.ylabel("Current Chips")
+        plt.title("Stop At 17 Strategy")
+        plt.axhline(y = 0, linestyle = "--",color = "red",label = "0 chips mark")
+        if x0 > 0:
+            plt.axvline(x = x0, linestyle = "--",color = "blue",label = f"Bankruptcy Point reached after {x0} games")
+        plt.legend()
 
     plt.figure(2)
-    outputsY = [blackjacks,wins,draws,loses,fura,loses+fura,wins+blackjacks]
-    plt.bar_label(plt.bar(outputsX, outputsY, color = ["gold","green","gray","red","black","#5f0202","blue"]),fmt='%.0f', padding=3)
+    outputsY = [blackjacks,wins,draws,loses,PlayerBust,loses+PlayerBust,wins+blackjacks,insuranceTaken,insuranceProfit]
+    plt.bar_label(plt.bar(outputsX, outputsY, color = ["gold","green","gray","red","black","#5f0202","blue","cyan","cyan"]),fmt='%.0f', padding=3)
 
     plt.show()
 
