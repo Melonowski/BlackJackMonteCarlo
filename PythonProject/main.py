@@ -43,7 +43,7 @@ outputsY = []
 outputsX = ["BlackJacks","Wins","Draws","Loses","PlayerBusts","Loses + PlayerBusts","Wins + BlackJacks","Insurance Taken","Insurance Profit"]
 
 def firstCards():
-    global newDeck
+    global newDeck,chips,insuranceProfit
     index = np.random.randint(len(newDeck))
     playerCards.append(newDeck[index])
     newDeck = np.delete(newDeck,index,axis=0)
@@ -60,17 +60,23 @@ def firstCards():
     dealerCards.append(newDeck[index])
     newDeck = np.delete(newDeck, index, axis=0)
 
-    for i in hands:
-        if strategy(5,i):
-            everyHandPlayed.append(True)
+    hand_index = 0
+    while hand_index < len(hands):
+        strategy(5, hands[hand_index])
+        hand_index += 1
+    else:
+        if isInsured:
+            chips -= betAmount / 2
+            if handValue(dealerCards) == 21:
+                chips += betAmount * (3/2)
+                insuranceProfit += 1
 
-        if len(everyHandPlayed) == len(hands):
-            for playerCardss in hands:
-                gettingWinner(playerCardss)
+        for hand in hands:
+            gettingWinner(hand)
 
 def strategy(choice,playerCards):
-    global newDeck,betAmount,isInsured,hands
-
+    global newDeck,betAmount,isInsured,hands,insuranceTaken
+    doubleDown = False
     match choice:
         case 1:
             #StopAtSeventeen
@@ -88,7 +94,7 @@ def strategy(choice,playerCards):
             pass
         case 5:
             #RandomStrategy
-            while handValue(playerCards) < 21:
+            while handValue(playerCards) < 21 and not doubleDown:
                 temp = strat.randomStrategy(playerCards,dealerCards,newDeck,betAmount,isInsured)
                 match temp[0]:
                     case 0:
@@ -98,13 +104,14 @@ def strategy(choice,playerCards):
                     case 2:
                         newDeck = temp[2][0]
                         betAmount = temp[2][1]
+                        doubleDown = True
                         break
                     case 3:
                         hands = temp[2][0]
                         newDeck = temp[2][1]
                 if temp[1]:
                     isInsured = True
-
+                    insuranceTaken += 1
             return pm.stop()
 
 
@@ -134,11 +141,6 @@ def gettingWinner(playerCards):
     global chips
     global newDeck
     global wins,draws,loses,blackjacks,PlayerBust,insuranceProfit,insuranceTaken
-    if isInsured:
-        insuranceTaken += 1
-        if handValue(dealerCards) == 21:
-            chips += betAmount
-            insuranceProfit += 1
 
     if handValue(playerCards) == 21 and len(playerCards) == 2:
         if handValue(dealerCards) == 21:

@@ -19,8 +19,8 @@ def insurance():
     return True
 
 def split(playerCards,newDeck):
-    newPlayerCardsOne = [playerCards[0][1]]
-    newPlayerCardsTwo = [playerCards[1][1]]
+    newPlayerCardsOne = [playerCards[0]]
+    newPlayerCardsTwo = [playerCards[1]]
     newDeck = hit(newPlayerCardsOne,newDeck)
     newDeck = hit(newPlayerCardsTwo,newDeck)
     hands = [newPlayerCardsOne,newPlayerCardsTwo]
