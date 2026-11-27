@@ -24,7 +24,7 @@ def randomStrategy(playerCards,dealerCards,newDeck,betAmount,insurance):
             insurance = True
 
 
-    if playerCards[0] == playerCards[1]:
+    if playerCards[0][0] == playerCards[1][1]:
         num = np.random.randint(4)
     else:
         num = np.random.randint(3)
